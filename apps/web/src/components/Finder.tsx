@@ -3,8 +3,11 @@
 import type { FindResult, Video } from "@fullcut/core"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
-import { Result } from "@/components/Result"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { Player, type PlayerProps } from "@/components/Player"
+import { resultPlayer, Versions } from "@/components/Result"
+import { examplePlayer } from "@/components/Example"
+import { SearchForm } from "@/components/SearchForm"
 import { EXAMPLES } from "@/lib/site"
 import { formatDuration, siteName } from "@/lib/words"
 
@@ -20,7 +23,7 @@ const WORKING: Working = { kind: "working", original: null, done: 0, total: 0 }
 
 const isLink = (s: string) => /^https?:\/\//i.test(s.trim())
 
-export function Finder() {
+export function Finder({ intro }: { intro: ReactNode }) {
     const router = useRouter()
     const q = (useSearchParams().get("q") ?? "").trim()
     const [attempt, setAttempt] = useState(0)
@@ -61,9 +64,9 @@ export function Finder() {
                     else if (msg.type === "error") set({ kind: "error", message: msg.message })
                 }
             }
-            if (current.kind === "working") set({ kind: "error", message: "The search stopped before it finished. Try again." })
+            if (current.kind === "working") set({ kind: "error", message: "The search stopped before it finished. Try again" })
         })().catch(() => {
-            if (!ctrl.signal.aborted) set({ kind: "error", message: "Couldn't reach FullCut. Check your connection and try again." })
+            if (!ctrl.signal.aborted) set({ kind: "error", message: "Couldn't reach FullCut. Check your connection and try again" })
         })
 
         return () => ctrl.abort()
@@ -81,124 +84,81 @@ export function Finder() {
         inputRef.current?.blur()
     }
 
+    const player: PlayerProps | null =
+        phase.kind === "idle"
+            ? examplePlayer()
+            : phase.kind === "done"
+              ? resultPlayer(phase.result)
+              : phase.kind === "error"
+                ? {
+                      status: "Something went wrong",
+                      tone: "bad",
+                      time: "--:--",
+                      sub: phase.message,
+                      actions: (
+                          <button type="button" className="btn btn--on-dark" onClick={() => setAttempt((a) => a + 1)}>
+                              Try again
+                          </button>
+                      ),
+                  }
+                : null
+
     return (
         <>
-            <form className="search" onSubmit={submit} role="search">
-                <label htmlFor="q" className="sr-only">
-                    Paste a video link or type a title
-                </label>
-                <input
-                    key={q}
-                    ref={inputRef}
-                    id="q"
-                    name="q"
-                    type="text"
-                    inputMode="url"
-                    defaultValue={q}
-                    placeholder="Paste a video link or type a title"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    maxLength={500}
-                    enterKeyHint="search"
-                />
-                <button type="submit" className="btn btn--primary search__go" disabled={phase.kind === "working"}>
-                    {phase.kind === "working" ? "Finding…" : "Find it"}
-                </button>
-            </form>
-
-            {phase.kind === "idle" && (
-                <p className="examples">
-                    Try one:{" "}
-                    {EXAMPLES.map((ex, i) => (
-                        <span key={ex.q}>
-                            {i > 0 && " or "}
-                            <Link href={`/?q=${encodeURIComponent(ex.q)}`} scroll={false}>
-                                {ex.label}
-                            </Link>
-                        </span>
-                    ))}
-                </p>
-            )}
-
-            {phase.kind === "idle" && (
-                <figure className="demo" aria-label="Example: a 14:57 upload called FULL, and the 45:09 version FullCut found">
-                    <div className="demo__row" data-kind="yours">
-                        <span className="demo__name">The &ldquo;FULL&rdquo; upload you found</span>
-                        <span className="num demo__len">14:57</span>
-                        <span className="track"><span className="track__fill" style={{ "--w": 0.331 } as CSSProperties} /></span>
-                    </div>
-                    <div className="demo__row" data-kind="longest">
-                        <span className="demo__name">The whole thing</span>
-                        <span className="num demo__len">45:09</span>
-                        <span className="track"><span className="track__fill" style={{ "--w": 1 } as CSSProperties} /></span>
-                    </div>
-                </figure>
-            )}
-
-            <div className="outcome">
-                {phase.kind === "working" && <Progress key={key} phase={phase} isLink={isLink(q)} q={q} />}
-                {phase.kind === "error" && (
-                    <div className="problem" role="alert">
-                        <p>{phase.message}</p>
-                        <button type="button" className="btn btn--ghost" onClick={() => setAttempt((a) => a + 1)}>
-                            Try again
-                        </button>
-                    </div>
-                )}
-                {phase.kind === "done" && <Result result={phase.result} />}
-            </div>
+            <section className="hero wrap">
+                <div className="hero__text">
+                    {intro}
+                    <SearchForm q={q} busy={phase.kind === "working"} inputRef={inputRef} onSubmit={submit} />
+                    <p className="examples">
+                        Try{" "}
+                        {EXAMPLES.map((ex, i) => (
+                            <span key={ex.q}>
+                                {i > 0 && " or "}
+                                <Link href={`/?q=${encodeURIComponent(ex.q)}`} scroll={false}>
+                                    {ex.label}
+                                </Link>
+                            </span>
+                        ))}
+                    </p>
+                </div>
+                <div className="hero__stage">
+                    {player ? <Player key={key + phase.kind} {...player} /> : phase.kind === "working" && <WorkingPlayer key={key} phase={phase} q={q} />}
+                </div>
+            </section>
+            {phase.kind === "done" && <Versions result={phase.result} />}
         </>
     )
 }
 
-function Progress({ phase, isLink, q }: { phase: Working; isLink: boolean; q: string }) {
+function WorkingPlayer({ phase, q }: { phase: Working; q: string }) {
     const seconds = useSeconds()
     const { original, done, total } = phase
-    const searching = total > 0
-    const readDone = !isLink || original != null
-
-    // A rough sense of how far along it is: reading the link, then searches coming back.
-    const progress = !readDone ? 0.12 : !searching ? 0.3 : 0.3 + 0.62 * (done / total)
-    const allBack = searching && done === total
-
+    const reading = isLink(q) && !original
+    const sub = reading
+        ? "Reading the link"
+        : total
+          ? `${done} of ${total} searches back · ${seconds}s`
+          : `Looking for other uploads · ${seconds}s`
     return (
-        <div className="working" aria-live="polite">
-            <div className="working__bar">
-                <span style={{ transform: `scaleX(${progress})` }} />
-            </div>
-            <ol className="steps">
-                {isLink && (
-                    <li data-state={original ? "done" : "active"}>
-                        <p>{original ? "Read the link" : "Reading the link"}</p>
-                        {original && (
-                            <p className="steps__detail">
-                                <span className="num steps__len">{formatDuration(original.duration)}</span>
-                                <span className="steps__title">{original.title}</span>
-                            </p>
-                        )}
-                    </li>
-                )}
-                <li data-state={!readDone ? "waiting" : allBack ? "done" : "active"}>
-                    <p>
-                        Looking for other uploads{!isLink && <> of <q>{q}</q></>}
-                    </p>
-                    {searching && (
-                        <p className="steps__detail">
-                            {done} of {total} {total === 1 ? "search" : "searches"} back
-                        </p>
-                    )}
-                </li>
-                <li data-state={allBack ? "active" : "waiting"}>
-                    <p>Grouping copies by length</p>
-                </li>
-            </ol>
-            <p className="working__time">
-                <span className="num">{seconds}s</span> · this usually takes 5 to 20 seconds
-                {original && original.duration == null && <> · {siteName(original.site)} doesn&rsquo;t share lengths</>}
-            </p>
-        </div>
+        <Player
+            status="Searching"
+            tone="live"
+            scanning
+            source={original ? siteName(original.site) : undefined}
+            time={original?.duration ? formatDuration(original.duration) : "--:--"}
+            sub={
+                <>
+                    {sub}
+                    {original && original.duration == null && <> · {siteName(original.site)} doesn&rsquo;t share lengths</>}
+                </>
+            }
+            lanes={[
+                ...(original?.duration ? [{ label: "Yours", seconds: original.duration, kind: "yours" as const }] : []),
+                { label: "Whole", seconds: null, kind: "pending" as const },
+            ]}
+            title={original?.title ?? (isLink(q) ? undefined : q)}
+            scale={original?.duration ? original.duration * 2.5 : undefined}
+        />
     )
 }
 
