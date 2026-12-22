@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - name: mac
-            os: macos-latest
+            os: macos-14
             flags: --mac
           - name: windows
             os: windows-latest
@@ -105,7 +105,8 @@ jobs:
   release:
     name: Attach to the release
     needs: [build, extension]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publish whatever built, so one missing platform doesn't hold the others back.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
