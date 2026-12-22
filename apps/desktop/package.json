@@ -1,7 +1,7 @@
 {
   "name": "fullcut-desktop",
   "productName": "FullCut",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "description": "Find the full version of any video, and download it.",
   "author": "Prince Nedjoh",
