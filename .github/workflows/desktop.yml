@@ -1,4 +1,4 @@
-# Builds the FullCut desktop app on macOS, Windows and Linux when a version tag is pushed
+# Builds the FullCut desktop app on macOS, Windows and Linux, and the browser extension zips, when a version tag is pushed
 # (for example `git tag v0.2.0 && git push --tags`), then attaches the installers to that
 # tag's GitHub Release. Run it by hand from the Actions tab to just get the files.
 name: Desktop app
@@ -84,9 +84,27 @@ jobs:
             apps/desktop/release/*.blockmap
             apps/desktop/release/latest*.yml
 
+  extension:
+    name: Build the browser extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fullcut-extension
+          if-no-files-found: error
+          path: apps/extension/dist/*.zip
+
   release:
     name: Attach to the release
-    needs: build
+    needs: [build, extension]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
