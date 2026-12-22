@@ -1,0 +1,26 @@
+{
+  "name": "fullcut",
+  "version": "0.1.0",
+  "description": "Find the full version of a video, not the 15-minute part labelled FULL. Then download it, from almost any site.",
+  "keywords": ["video", "download", "downloader", "dailymotion", "youtube", "yt-dlp", "short drama", "full movie", "cli"],
+  "homepage": "https://fullcut.nedjoh.com",
+  "bugs": { "url": "https://github.com/princenedjoh/fullcut/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/princenedjoh/fullcut.git", "directory": "apps/cli" },
+  "license": "MIT",
+  "author": "Prince Nedjoh (https://github.com/princenedjoh)",
+  "type": "module",
+  "bin": { "fullcut": "dist/cli.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3"
+  }
+}

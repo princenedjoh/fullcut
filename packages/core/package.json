@@ -1,0 +1,20 @@
+{
+  "name": "@fullcut/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FullCut engine: find the longest upload of a video, check its real length, download it.",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./node": { "types": "./dist/node/index.d.ts", "import": "./dist/node/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test dist/test/"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.3"
+  }
+}

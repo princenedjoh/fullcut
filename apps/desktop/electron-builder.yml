@@ -1,0 +1,98 @@
+# electron-builder config for FullCut. Build with `npm run dist` (this computer) or
+# `npm run dist:mac|win|linux`. Release builds run in .github/workflows/desktop.yml.
+appId: com.princenedjoh.fullcut
+productName: FullCut
+copyright: Copyright © 2026 Prince Nedjoh
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - out/**
+  - resources/**
+  - package.json
+  - "!**/node_modules/ffmpeg-static/{install.js,example.js,types/**,*.README}"
+
+# ffmpeg has to run as a normal file, so it's kept outside the asar archive.
+asarUnpack:
+  - node_modules/ffmpeg-static/**
+
+# ffmpeg-static only installs the binary for the machine doing `npm install`.
+# This swaps in the right one for each target (for example an arm64 Mac build on an Intel Mac).
+beforePack: scripts/ffmpeg-for-target.cjs
+afterAllArtifactBuild: scripts/ffmpeg-restore.cjs
+
+# The browser extension hands links over as fullcut://download?url=… and fullcut://find?url=…
+protocols:
+  - name: FullCut link
+    schemes:
+      - fullcut
+
+publish: null
+
+mac:
+  category: public.app-category.video
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  # SIGNING (later): delete `identity: null`, then give CI a Developer ID certificate as
+  # CSC_LINK + CSC_KEY_PASSWORD, set hardenedRuntime: true, and add
+  # `notarize: true` with APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID.
+  # The entitlements in build/entitlements.mac.plist are ready for that.
+  identity: null
+  hardenedRuntime: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSHumanReadableCopyright: Copyright © 2026 Prince Nedjoh
+
+dmg:
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  window:
+    width: 540
+    height: 380
+  contents:
+    - x: 140
+      y: 190
+    - x: 400
+      y: 190
+      type: link
+      path: /Applications
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: ${productName}-${version}-win-${arch}-setup.${ext}
+  # SIGNING (later): give CI a code signing certificate as CSC_LINK + CSC_KEY_PASSWORD
+  # (or WIN_CSC_LINK), or set `azureSignOptions` here for Azure Trusted Signing.
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: FullCut
+
+linux:
+  icon: build/icons
+  category: AudioVideo
+  synopsis: Find the full version of any video, and download it.
+  description: FullCut reads a video link, shows its real length, finds the longest upload of the same thing, and downloads videos from almost any site.
+  maintainer: Prince Nedjoh
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+  # Registers the fullcut:// handler in the .desktop file.
+  mimeTypes:
+    - x-scheme-handler/fullcut

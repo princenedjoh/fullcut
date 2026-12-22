@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>FullCut</title>
+    <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+    <header class="top">
+        <img class="logo" src="icons/icon-32.png" width="20" height="20" alt="" />
+        <span class="brand">FullCut</span>
+        <form class="search" id="search" role="search">
+            <svg class="search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input id="q" type="search" placeholder="Look up a title or link" autocomplete="off" spellcheck="false" aria-label="Look up a title or link" />
+        </form>
+    </header>
+    <main id="view" aria-live="polite"></main>
+    <script src="popup.js"></script>
+</body>
+</html>

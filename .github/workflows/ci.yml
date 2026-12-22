@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core-and-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Core tests
+        working-directory: packages/core
+        run: npm ci && npm test
+      - name: Build the command-line tool
+        working-directory: apps/cli
+        run: npm ci && npm run typecheck && npm run build && node dist/cli.js --version

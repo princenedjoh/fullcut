@@ -1,0 +1,5 @@
+node_modules/
+out/
+release/
+build/.ffmpeg-cache/
+*.log

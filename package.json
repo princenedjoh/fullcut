@@ -1,0 +1,6 @@
+{
+  "name": "fullcut-monorepo",
+  "private": true,
+  "description": "FullCut: find the full version of any video, and download it.",
+  "license": "MIT"
+}
