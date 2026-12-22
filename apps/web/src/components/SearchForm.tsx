@@ -19,7 +19,7 @@ export function SearchForm({ q, busy, inputRef, onSubmit }: { q?: string; busy?:
                 type="text"
                 inputMode="url"
                 defaultValue={q}
-                placeholder="Paste a video link or type a title"
+                placeholder="Paste a video link or title"
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"

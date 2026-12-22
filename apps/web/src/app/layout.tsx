@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, JetBrains_Mono } from "next/font/google"
+import { Archivo, JetBrains_Mono } from "next/font/google"
 import Link from "next/link"
 import { Logo } from "@/components/Logo"
 import { SITE } from "@/lib/site"
 import "./globals.css"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" })
+// Archivo, as in ntoma: normal width for text, the wide cut for headings.
+const archivo = Archivo({ subsets: ["latin"], variable: "--font-sans", axes: ["wdth"], display: "swap" })
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weight: ["400", "500"], display: "swap" })
 
 const TITLE = "FullCut: find the full version of any video"
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
     return (
-        <html lang="en" className={`${inter.variable} ${mono.variable}`}>
+        <html lang="en" className={`${archivo.variable} ${mono.variable}`}>
             <body>
                 <header className="site-header">
                     <div className="wrap site-header__row">

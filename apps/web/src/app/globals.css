@@ -31,7 +31,7 @@
     --p-track: rgba(255, 255, 255, 0.05);
     --p-accent: #ff6b4a;
 
-    --font: var(--font-inter), -apple-system, "Segoe UI", system-ui, sans-serif;
+    --font: var(--font-sans), -apple-system, "Segoe UI", system-ui, sans-serif;
     --mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
     --ease: cubic-bezier(0.23, 1, 0.32, 1);
     --gutter: 32px;
@@ -82,7 +82,6 @@ body {
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv11", "ss03";
 }
 
 h1,
@@ -157,7 +156,8 @@ q {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-weight: 600;
+    font-weight: 700;
+    font-stretch: 112%;
     font-size: 17px;
     letter-spacing: -0.01em;
     text-decoration: none;
@@ -291,36 +291,54 @@ q {
 /* ------------------------------------------------------------------ hero */
 
 .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 64px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    min-height: calc(100svh - 64px);
-    padding-top: 40px;
+    padding-top: 80px;
     padding-bottom: 72px;
 }
 
-/* With a result below, the hero no longer needs to fill the screen. */
+.hero__text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1000px;
+    text-align: center;
+}
+
+/* With a result below, less room above. */
 .hero:has(+ .versions) {
-    min-height: 0;
     padding-top: 56px;
 }
 
 .hero h1 {
-    font-size: clamp(40px, 4.6vw, 60px);
-    font-weight: 600;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
+    font-size: clamp(38px, 5vw, 64px);
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
     text-wrap: balance;
 }
 
 .hero__sub {
     margin-top: 20px;
-    max-width: 32em;
+    max-width: 34em;
     font-size: 18px;
     line-height: 1.55;
     color: var(--text-2);
-    text-wrap: pretty;
+    text-wrap: balance;
+}
+
+.hero__text .search {
+    width: 100%;
+    max-width: 640px;
+    text-align: left;
+}
+
+.hero__stage {
+    width: 100%;
+    margin-top: 56px;
 }
 
 .search {
@@ -403,6 +421,40 @@ q {
     .player {
         box-shadow: inset 0 0 0 1px var(--p-line);
     }
+}
+
+.hero__stage .player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 28px;
+    padding: 28px 32px 32px;
+}
+
+.hero__stage .player__top,
+.hero__stage .tl,
+.hero__stage .player__foot {
+    grid-column: 1 / -1;
+}
+
+.hero__stage .player__sub {
+    align-self: end;
+    margin: 0 0 10px;
+    font-size: 17px;
+}
+
+.hero__stage .player__foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.hero__stage .player__actions {
+    flex: none;
+}
+
+.hero__stage .tl__track {
+    height: 36px;
 }
 
 .player__top {
@@ -695,7 +747,8 @@ q {
 
 .versions__head h2 {
     font-size: 20px;
-    font-weight: 600;
+    font-weight: 700;
+    font-stretch: 112%;
     letter-spacing: -0.015em;
 }
 
@@ -854,7 +907,8 @@ q {
 
 .parts h2 {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 700;
+    font-stretch: 112%;
 }
 
 .parts ol {
@@ -928,8 +982,9 @@ q {
 
 .section-title {
     font-size: 32px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: -0.02em;
     line-height: 1.15;
 }
 
@@ -943,7 +998,8 @@ q {
 .how h3 {
     margin-top: 20px;
     font-size: 17px;
-    font-weight: 600;
+    font-weight: 700;
+    font-stretch: 112%;
     letter-spacing: -0.01em;
 }
 
@@ -1078,7 +1134,8 @@ q {
 
 .card h3 {
     font-size: 19px;
-    font-weight: 600;
+    font-weight: 700;
+    font-stretch: 112%;
     letter-spacing: -0.015em;
 }
 
@@ -1191,7 +1248,8 @@ q {
 
 .doc h1 {
     font-size: clamp(34px, 5vw, 48px);
-    font-weight: 600;
+    font-weight: 800;
+    font-stretch: 125%;
     letter-spacing: -0.035em;
     line-height: 1.05;
 }
@@ -1199,7 +1257,8 @@ q {
 .doc h2 {
     margin-top: 44px;
     font-size: 20px;
-    font-weight: 600;
+    font-weight: 700;
+    font-stretch: 112%;
     letter-spacing: -0.015em;
 }
 
@@ -1291,15 +1350,26 @@ q {
 
 @media (max-width: 960px) {
     .hero {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 40px;
-        min-height: 0;
-        padding-top: 48px;
-        padding-bottom: 72px;
+        padding-top: 56px;
+        padding-bottom: 64px;
     }
 
-    .hero__text {
-        max-width: 640px;
+    .hero__stage {
+        margin-top: 40px;
+    }
+
+    .hero__stage .player {
+        display: block;
+        padding: 24px;
+    }
+
+    .hero__stage .player__sub {
+        margin-top: 12px;
+    }
+
+    .hero__stage .player__foot {
+        flex-direction: column;
+        align-items: stretch;
     }
 
     .how__grid,
@@ -1333,12 +1403,16 @@ q {
     }
 
     .hero {
-        padding-top: 32px;
+        padding-top: 40px;
         padding-bottom: 56px;
     }
 
     .hero h1 {
-        font-size: 38px;
+        font-size: 34px;
+    }
+
+    .hero__stage .player {
+        padding: 20px;
     }
 
     .hero__sub {
