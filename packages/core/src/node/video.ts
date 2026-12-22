@@ -1,5 +1,6 @@
 import { join } from "node:path"
 import type { Resolver, SearchProvider, Video } from "../types.js"
+import { ensureFfmpeg, ffmpegFromLocation, findFfmpeg, isFragmentedMp4, remuxToRegularMp4 } from "./ffmpeg.js"
 import { runYtDlp, ytDlpError } from "./ytdlp.js"
 
 interface YtDlpInfo {
@@ -86,8 +87,13 @@ export interface DownloadOptions {
     audioOnly?: boolean
     /** Highest video height, e.g. 720. Default: best available. */
     maxHeight?: number
-    /** Folder or file of ffmpeg, so yt-dlp can join audio and video and convert. */
+    /** Folder or file of ffmpeg, so yt-dlp can join audio and video and convert. Default: FullCut's own copy, fetched on first need. */
     ffmpegPath?: string
+    /**
+     * Prefer formats that play everywhere (H.264 video, AAC sound) over newer ones like AV1,
+     * which Telegram, older phones and some TVs show as a black picture. Default true.
+     */
+    compatible?: boolean
     onProgress?: (p: DownloadProgress) => void
     signal?: AbortSignal
 }
@@ -112,9 +118,17 @@ export async function download(url: string, opts: DownloadOptions): Promise<stri
         "-o",
         join(opts.outDir, "%(title).150B [%(id)s].%(ext)s"),
     ]
-    if (opts.ffmpegPath) args.push("--ffmpeg-location", opts.ffmpegPath)
+    // ffmpeg joins video and sound, makes MP3s and repacks pieced-together files.
+    const ffmpeg = opts.ffmpegPath ? await ffmpegFromLocation(opts.ffmpegPath) : ((await findFfmpeg()) ?? (await ensureFfmpeg({ signal: opts.signal }).catch(() => null)))
+    if (ffmpeg) args.push("--ffmpeg-location", ffmpeg)
     if (opts.audioOnly) args.push("-x", "--audio-format", "mp3")
-    else if (opts.maxHeight) args.push("-f", `bv*[height<=${opts.maxHeight}]+ba/b[height<=${opts.maxHeight}]/b`)
+    else {
+        // Sort: H.264 + AAC first (plays everywhere), then the highest resolution allowed.
+        const sort = opts.compatible === false ? [] : ["vcodec:h264", "acodec:aac"]
+        if (opts.maxHeight) sort.push(`res:${opts.maxHeight}`)
+        if (sort.length) args.push("-S", sort.join(","))
+        if (ffmpeg) args.push("--merge-output-format", "mp4")
+    }
     args.push(url)
 
     let file: string | null = null
@@ -145,8 +159,15 @@ export async function download(url: string, opts: DownloadOptions): Promise<stri
     })
     if (r.code !== 0) throw new Error(ytDlpError(r.stderr))
     if (!file) throw new Error("yt-dlp finished but didn't say where it saved the file.")
+    const saved: string = file
+    // Sites that stream in pieces give an MP4 made of hundreds of fragments. Players on a computer
+    // cope, Telegram shows a black picture. Repack into one normal MP4 (same quality, takes seconds).
+    if (ffmpeg && /\.(mp4|m4a|mov)$/i.test(saved) && (await isFragmentedMp4(saved))) {
+        report({ stage: "Making it play everywhere", percent: 100 })
+        await remuxToRegularMp4(saved, ffmpeg, opts.signal)
+    }
     report({ stage: "Done", percent: 100 })
-    return file
+    return saved
 }
 
 export interface RealLength {

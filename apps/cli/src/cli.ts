@@ -4,7 +4,9 @@ import { parseArgs } from "node:util"
 import {
     download,
     findFullVersions,
+    findFfmpeg,
     findYtDlp,
+    installFfmpeg,
     formatDuration,
     installYtDlp,
     isUrl,
@@ -82,7 +84,7 @@ const HELP = `
     fullcut <link or title>          Find the longest version and offer to download it
     fullcut get <link> [--full]      Download a video (--full: download the longest version instead)
     fullcut length <link>            Check the real length, worked out from the video itself
-    fullcut setup                    Install or update the downloader (yt-dlp)
+    fullcut setup                    Install or update the downloader (yt-dlp) and ffmpeg
 
   ${c.bold("Options")}
     -o, --out <folder>     Where to save (default: this folder)
@@ -99,6 +101,7 @@ const HELP = `
     fullcut get https://youtu.be/dQw4w9WgXcQ --audio
 
   Downloads work on 1000+ sites through yt-dlp, installed on first use.
+  Videos are saved as H.264 MP4 where possible, so they play everywhere, Telegram included.
   Only download what you have the right to.
 `
 
@@ -106,20 +109,25 @@ const HELP = `
 
 type Flags = { out: string; audio: boolean; max?: number; yes: boolean; json: boolean }
 
-async function ensureDownloader() {
-    if (await findYtDlp()) return
-    const s = spinner("Getting the downloader (yt-dlp), one time only…")
-    try {
-        await installYtDlp({
-            onProgress: ({ received, total }) => s.update(`Getting the downloader (yt-dlp)… ${bytes(received)}${total ? ` of ${bytes(total)}` : ""}`),
-        })
-    } finally {
-        s.stop()
+async function ensureDownloader({ withFfmpeg = false } = {}) {
+    const steps: [string, () => Promise<unknown>, (o: { onProgress: (p: { received: number; total: number | null }) => void }) => Promise<unknown>][] = [
+        ["the downloader (yt-dlp)", findYtDlp, installYtDlp],
+    ]
+    // ffmpeg joins video and sound and repacks files so they play everywhere (Telegram included).
+    if (withFfmpeg) steps.push(["the video tool (ffmpeg)", findFfmpeg, installFfmpeg])
+    for (const [name, find, install] of steps) {
+        if (await find()) continue
+        const s = spinner(`Getting ${name}, one time only…`)
+        try {
+            await install({ onProgress: ({ received, total }) => s.update(`Getting ${name}… ${bytes(received)}${total ? ` of ${bytes(total)}` : ""}`) })
+        } finally {
+            s.stop()
+        }
     }
 }
 
 async function runDownload(url: string, flags: Flags) {
-    await ensureDownloader()
+    await ensureDownloader({ withFfmpeg: true })
     out(`  ${c.dim("Saving to")} ${flags.out}`)
     let last = 0
     const file = await download(url, {
@@ -278,6 +286,8 @@ async function setup() {
         s.stop()
     }
     out(`  ${c.good("✓")} yt-dlp ${await ytDlpVersion()} is ready ${c.dim(`(${path})`)}`)
+    await ensureDownloader({ withFfmpeg: true })
+    out(`  ${c.good("✓")} ffmpeg is ready ${c.dim(`(${await findFfmpeg()})`)}`)
 }
 
 /* ------------------------------------------------------------------ main */

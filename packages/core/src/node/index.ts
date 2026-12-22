@@ -9,6 +9,7 @@ import { youtubeSearch, ytDlpResolver } from "./video.js"
 
 export * from "../index.js"
 export * from "./ytdlp.js"
+export * from "./ffmpeg.js"
 export * from "./video.js"
 
 /** Dailymotion through its API (fast), everything else through yt-dlp. */
